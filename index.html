@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Temporizador Cucú - Con sonido real</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a, #0d2818);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        #welcomeScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #1a472a, #0a1a0f);
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.8s ease;
+        }
+        .touch-indicator {
+            animation: pulse 1.5s infinite;
+            background: rgba(255,255,255,0.15);
+            padding: 25px 40px;
+            border-radius: 80px;
+            margin-top: 30px;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.6; box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.4);}
+            70% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 0 20px rgba(255, 215, 0, 0);}
+            100% { transform: scale(1); opacity: 0.6; box-shadow: 0 0 0 0 rgba(255, 215, 0, 0);}
+        }
+        .nfc-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+        .welcome-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px gold;
+        }
+        .welcome-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+        .small-note {
+            margin-top: 60px;
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+        .contenedor {
+            background: rgba(0,0,0,0.7);
+            padding: 1.5rem;
+            border-radius: 2rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            max-width: 550px;
+            width: 100%;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.6s ease;
+        }
+        .contenedor.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .badge {
+            background: #f39c12;
+            color: #1a1a2e;
+            padding: 4px 12px;
+            border-radius: 30px;
+            display: inline-block;
+            margin-bottom: 15px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .temporizador {
+            font-size: 4rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 15px gold;
+            letter-spacing: 5px;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 20px;
+        }
+        .controles {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        button {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        .btn-reset {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        .btn-pausa {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        .selector-tiempo {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        .selector-tiempo button {
+            background: #2c3e50;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+        .selector-tiempo button.activo {
+            background: #f39c12;
+            color: #1a1a2e;
+        }
+        .estado {
+            margin-top: 15px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+        .info {
+            font-size: 0.7rem;
+            margin-top: 15px;
+            opacity: 0.7;
+        }
+        .fantasma {
+            background: #8e44ad;
+            margin-top: 10px;
+            font-size: 0.7rem;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); background: gold; color: black; }
+        }
+        .animar {
+            animation: bounce 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcomeScreen">
+        <div class="nfc-icon">📱➡️🏷️ 🕰️</div>
+        <div class="welcome-title">Temporizador Cucú</div>
+        <div class="welcome-subtitle">🔓 TOQUE EN CUALQUIER LUGAR</div>
+        <div class="touch-indicator">✨ TOCA LA PANTALLA ✨</div>
+        <div class="small-note">(Con sonido de cucú real)</div>
+    </div>
+
+    <div class="contenedor" id="mainContainer">
+        <div class="badge">🕰️ TEMPORIZADOR CUCÚ</div>
+        <h1>⏰ ¡Cu-cú! ⏰</h1>
+        
+        <div class="temporizador" id="temporizadorDisplay">00:00</div>
+        
+        <div class="selector-tiempo">
+            <button data-minutos="1">1 min</button>
+            <button data-minutos="2">2 min</button>
+            <button data-minutos="5">5 min</button>
+            <button data-minutos="10">10 min</button>
+            <button data-minutos="15">15 min</button>
+            <button data-minutos="30">30 min</button>
+            <button data-minutos="60">1 hora</button>
+        </div>
+        
+        <div class="controles">
+            <button id="btnIniciar">▶ INICIAR</button>
+            <button id="btnPausar" class="btn-pausa">⏸ PAUSAR</button>
+            <button id="btnReset" class="btn-reset">🔄 RESET</button>
+        </div>
+        
+        <div class="estado" id="estado">⏳ Selecciona un tiempo y pulsa Iniciar</div>
+        <div class="info fantasma" id="fantasmaStatus">🔇 Sonido fantasma: INACTIVO</div>
+        <div class="info">💡 La pantalla se puede apagar. Al cumplirse el tiempo sonará el cucú.</div>
+    </div>
+
+    <audio id="fantasmaAudio" loop preload="auto" style="display:none;"></audio>
+
+    <script>
+        // ========== VARIABLES ==========
+        let vozDesbloqueada = false;
+        let tiempoRestanteSegundos = 0;
+        let temporizadorInterval = null;
+        let estaActivo = false;
+        let tiempoInicialSegundos = 0;
+        
+        // Sonido fantasma
+        let audioFantasma = null;
+        let sonidoFantasmaActivo = false;
+        
+        // Elementos DOM
+        const welcomeDiv = document.getElementById('welcomeScreen');
+        const mainContainer = document.getElementById('mainContainer');
+        const display = document.getElementById('temporizadorDisplay');
+        const estadoDiv = document.getElementById('estado');
+        const fantasmaStatus = document.getElementById('fantasmaStatus');
+        const btnIniciar = document.getElementById('btnIniciar');
+        const btnPausar = document.getElementById('btnPausar');
+        const btnReset = document.getElementById('btnReset');
+        
+        // ========== GENERAR WAV SILENCIOSO ==========
+        function generarSilencioWAV() {
+            const sampleRate = 44100;
+            const duration = 2;
+            const numSamples = sampleRate * duration;
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+            
+            function writeString(offset, str) {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            }
+            
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+            
+            for (let i = 0; i < numSamples; i++) {
+                view.setInt16(44 + i * 2, 0, true);
+            }
+            
+            const blob = new Blob([buffer], { type: 'audio/wav' });
+            return URL.createObjectURL(blob);
+        }
+        
+        // ========== REPRODUCIR CUCÚ CON ARCHIVO REAL ==========
+        function reproducirCucu() {
+            // Animación del display
+            display.classList.add('animar');
+            setTimeout(() => {
+                display.classList.remove('animar');
+            }, 500);
+            
+            // Intentar reproducir el archivo cucu.wav
+            try {
+                const audio = new Audio('cucu.wav');
+                audio.volume = 1.0;
+                
+                const playPromise = audio.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        console.log("✅ Cucú reproducido desde archivo");
+                        estadoDiv.innerHTML = "🎵 ¡CUCÚ! Tiempo cumplido 🎵";
+                    }).catch(error => {
+                        console.error("Error reproduciendo cucu.wav:", error);
+                        estadoDiv.innerHTML = "⚠️ No se encontró cucu.wav - Usando sonido alternativo";
+                        reproducirCucuFallback();
+                    });
+                }
+            } catch(e) {
+                console.log("Error:", e);
+                reproducirCucuFallback();
+            }
+        }
+        
+        // Sonido alternativo si no hay archivo
+        function reproducirCucuFallback() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                function beep(frecuencia, duracion, volumen = 0.3, esperar = 0) {
+                    setTimeout(() => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.value = frecuencia;
+                        gain.gain.value = volumen;
+                        osc.start();
+                        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duracion);
+                        osc.stop(audioCtx.currentTime + duracion);
+                    }, esperar * 1000);
+                }
+                
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                
+                beep(600, 0.4, 0.4, 0);
+                beep(800, 0.6, 0.4, 0.5);
+                
+                estadoDiv.innerHTML = "🎵 ¡CUCÚ! Tiempo cumplido 🎵";
+            } catch(e) {
+                estadoDiv.innerHTML = "⏰ ¡TIEMPO CUMPLIDO! ⏰";
+            }
+        }
+        
+        // ========== SONIDO FANTASMA ==========
+        function iniciarSonidoFantasma() {
+            if (sonidoFantasmaActivo) return;
+            
+            try {
+                audioFantasma = document.getElementById('fantasmaAudio');
+                const silencioURL = generarSilencioWAV();
+                audioFantasma.src = silencioURL;
+                audioFantasma.loop = true;
+                audioFantasma.volume = 0.01;
+                
+                const playPromise = audioFantasma.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        sonidoFantasmaActivo = true;
+                        fantasmaStatus.innerHTML = "👻 SONIDO FANTASMA ACTIVO ✅";
+                        fantasmaStatus.style.background = "#27ae60";
+                    }).catch(error => {
+                        fantasmaStatus.innerHTML = "⚠️ Error en sonido fantasma";
+                    });
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+        
+        function mantenerAudioVivo() {
+            setInterval(() => {
+                if (audioFantasma && audioFantasma.paused && sonidoFantasmaActivo) {
+                    audioFantasma.play().catch(e => {});
+                }
+            }, 15000);
+        }
+        
+        // ========== TEMPORIZADOR ==========
+        function actualizarDisplay() {
+            const minutos = Math.floor(tiempoRestanteSegundos / 60);
+            const segundos = tiempoRestanteSegundos % 60;
+            display.textContent = `${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
+        }
+        
+        function iniciarCuentaRegresiva() {
+            if (temporizadorInterval) clearInterval(temporizadorInterval);
+            
+            temporizadorInterval = setInterval(() => {
+                if (tiempoRestanteSegundos > 0) {
+                    tiempoRestanteSegundos--;
+                    actualizarDisplay();
+                    
+                    if (tiempoRestanteSegundos === 0) {
+                        clearInterval(temporizadorInterval);
+                        temporizadorInterval = null;
+                        estaActivo = false;
+                        reproducirCucu();
+                    }
+                } else {
+                    clearInterval(temporizadorInterval);
+                    temporizadorInterval = null;
+                    estaActivo = false;
+                }
+            }, 1000);
+        }
+        
+        function iniciarTemporizador() {
+            if (tiempoRestanteSegundos <= 0) {
+                estadoDiv.innerHTML = "⚠️ Selecciona un tiempo primero";
+                return;
+            }
+            
+            if (temporizadorInterval) clearInterval(temporizadorInterval);
+            estaActivo = true;
+            iniciarCuentaRegresiva();
+            estadoDiv.innerHTML = "⏳ Temporizador en marcha...";
+        }
+        
+        function pausarTemporizador() {
+            if (temporizadorInterval) {
+                clearInterval(temporizadorInterval);
+                temporizadorInterval = null;
+                estaActivo = false;
+                estadoDiv.innerHTML = "⏸ Temporizador pausado";
+            }
+        }
+        
+        function resetTemporizador() {
+            if (temporizadorInterval) {
+                clearInterval(temporizadorInterval);
+                temporizadorInterval = null;
+            }
+            tiempoRestanteSegundos = tiempoInicialSegundos;
+            actualizarDisplay();
+            estaActivo = false;
+            estadoDiv.innerHTML = "🔄 Temporizador reiniciado";
+        }
+        
+        function seleccionarTiempo(minutos) {
+            if (temporizadorInterval) {
+                clearInterval(temporizadorInterval);
+                temporizadorInterval = null;
+            }
+            tiempoInicialSegundos = minutos * 60;
+            tiempoRestanteSegundos = tiempoInicialSegundos;
+            actualizarDisplay();
+            estaActivo = false;
+            estadoDiv.innerHTML = `⏰ ${minutos} minuto${minutos !== 1 ? 's' : ''}. Pulsa Iniciar.`;
+            
+            document.querySelectorAll('.selector-tiempo button').forEach(btn => {
+                btn.classList.remove('activo');
+                if (parseInt(btn.dataset.minutos) === minutos) {
+                    btn.classList.add('activo');
+                }
+            });
+        }
+        
+        // ========== ACTIVAR ==========
+        function activarConTacto() {
+            if (vozDesbloqueada) return;
+            
+            vozDesbloqueada = true;
+            
+            welcomeDiv.style.opacity = '0';
+            setTimeout(() => {
+                welcomeDiv.style.display = 'none';
+                mainContainer.classList.add('visible');
+            }, 800);
+            
+            setTimeout(() => {
+                iniciarSonidoFantasma();
+                mantenerAudioVivo();
+                estadoDiv.innerHTML = "🎉 Listo! Selecciona un tiempo";
+            }, 500);
+        }
+        
+        // ========== EVENTOS ==========
+        welcomeDiv.addEventListener('click', activarConTacto);
+        welcomeDiv.addEventListener('touchstart', activarConTacto);
+        
+        btnIniciar.addEventListener('click', iniciarTemporizador);
+        btnPausar.addEventListener('click', pausarTemporizador);
+        btnReset.addEventListener('click', resetTemporizador);
+        
+        document.querySelectorAll('.selector-tiempo button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                seleccionarTiempo(parseInt(btn.dataset.minutos));
+            });
+        });
+        
+        seleccionarTiempo(1);
+        console.log("✅ Temporizador Cucú listo - Buscará cucu.wav en la misma carpeta");
+    </script>
+</body>
+</html>
